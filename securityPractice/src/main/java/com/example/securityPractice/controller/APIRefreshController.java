@@ -1,30 +1,44 @@
 package com.example.securityPractice.controller;
 
+import com.example.securityPractice.service.RefreshTokenService;
 import com.example.securityPractice.util.JWTAuthenticationException;
+import com.example.securityPractice.util.JWTUtil;
 import com.example.securityPractice.util.JwtErrorCode;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
-@RestController
 @RequiredArgsConstructor
-@Log4j2
+@RestController
+@RequestMapping("/api/auth")
 public class APIRefreshController {
-    @RequestMapping("/api/auth/refresh")
-    /*public Map<String, Object> refresh(@RequestHeader("Authorization")String authHeader, String refreshToken) {
-        if(refreshToken==null || refreshToken.isBlank()) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_MISSING, "Refresh Token is null", null);
-        }
-    }*/
 
-    public ResponseEntity<?> refresh(HttpServletRequest request, HttpServletResponse response) {
-        String refreshToken =
+    private final JWTUtil jwtUtil;
+    private final RefreshTokenService refreshTokenService;
+
+    @PostMapping("/refresh")
+    public Map<String, String> refresh(@CookieValue(name="refreshToken") String refreshToken) {
+
+        Claims claims = jwtUtil.validateToken(refreshToken);
+
+        String email = claims.get("email", String.class);
+        String jti = claims.getId();
+
+        if(!refreshTokenService.validate(email, jti)) {
+            throw new RuntimeException("Invalid Refresh");
+        }
+
+        Map<String, Object> claimMap = new HashMap<>(claims);
+
+        String newAccess = jwtUtil.generateAccessToken(claimMap);
+
+        return Map.of("accessToken", newAccess);
     }
 }

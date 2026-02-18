@@ -1,7 +1,9 @@
 package com.example.securityPractice.handler;
 
 import com.example.securityPractice.dto.MemberDTO;
+import com.example.securityPractice.service.RefreshTokenService;
 import com.example.securityPractice.util.JWTUtil;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,54 +19,37 @@ import java.rmi.ServerException;
 import java.util.Map;
 
 @RequiredArgsConstructor
-@Log4j2
 public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
+
+    private final JWTUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+
     @Override
-    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
-            throws IOException, ServerException {
-        log.info("----------------");
-        log.info(authentication);
-        log.info("----------------");
+    public void onAuthenticationSuccess(HttpServletRequest request,
+                                        HttpServletResponse response,
+                                        Authentication authentication) throws IOException {
 
         MemberDTO memberDTO = (MemberDTO) authentication.getPrincipal();
 
         Map<String, Object> claims = memberDTO.getClaims();
-        String accessToken = JWTUtil.generateAccessToken(claims, 10);
 
-        JWTUtil.RefreshTokenBundle bundle = JWTUtil.generateRefreshToken(claims, 60*24);
-        refreshTokenService.store(memberDTO.getEmail(), bundle.jti(), 60*24);
+        String accessToken = jwtUtil.generateAccessToken(claims);
+        String refreshToken = jwtUtil.generateRefreshToken(claims);
 
-        // ✅ refresh를 HttpOnly 쿠키로 저장
-        Cookie refreshCookie = new Cookie("refreshToken", bundle.token());
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setSecure(true); // HTTPS에서만 전송 (로컬 개발이면 false로)
-        refreshCookie.setPath("/");    // refresh 엔드포인트만 쓰려면 "/api/auth"로 좁혀도 됨
-        refreshCookie.setMaxAge(24 * 60 * 60);
-        // SameSite 설정은 Cookie API로 직접 못 하는 경우가 있어 헤더로 세팅하는 방법도 아래에 덧붙임
+        Claims refreshClaims = jwtUtil.validateToken(refreshToken);
+        String jti = refreshClaims.getId();
 
-        response.addCookie(refreshCookie);
+        refreshTokenService.store(memberDTO.getEmail(), jti, 60L);
 
-        response.setStatus(200);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
+        Cookie cookie = new Cookie("refreshToken", refreshToken);
+        cookie.setHttpOnly(true);
+        cookie.setPath("/api/auth");
+        cookie.setMaxAge(60 * 60); // 1 hour
+        response.addCookie(cookie);
 
-        ObjectMapper om = new ObjectMapper();
-        om.writeValue(response.getWriter(), Map.of(
-                "accessToken", accessToken,
-                "user", Map.of(
-                        "email", memberDTO.getEmail(),
-                        "nickname", memberDTO.getNickname(),
-                        "roleNames", memberDTO.getRoleNames()
-                )
-        ));
-
-        /* String refreshToken = JWTUtil.generateRefreshToken(claims, 60*24);
-        claims.put("accessToken", accessToken);
-        claims.put("refreshToken", refreshToken);
-
-        ObjectMapper om = new ObjectMapper();
-        response.setContentType("application/json; charset=UTF-8");
-        om.writeValue(response.getWriter(), claims);*/
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"accessToken\":\"" + accessToken + "\"}"
+        );
     }
 }
