@@ -23,7 +23,17 @@ function LoginComponent({ loading, error, onLogin, onSignup }) {
 
   const submitSignup = async (event) => {
     event.preventDefault();
-    await onSignup(signupForm);
+    try {
+      await onSignup(signupForm);
+      const moveToLogin = window.confirm("회원가입이 완료되었습니다. 로그인 화면으로 이동할까요?");
+      if (moveToLogin) {
+        setLoginForm((prev) => ({ ...prev, email: signupForm.email }));
+        setMode("login");
+      }
+      setSignupForm(defaultSignup);
+    } catch (error) {
+      // Errors are handled by auth state.
+    }
   };
 
   return (

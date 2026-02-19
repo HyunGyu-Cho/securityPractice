@@ -46,7 +46,7 @@ export function useAuthStore() {
       dispatch({ type: AUTH_ACTIONS.START });
       try {
         await signup({ email, password, nickname });
-        dispatch({ type: AUTH_ACTIONS.ERROR, payload: { message: "Signup success. Please login." } });
+        dispatch({ type: AUTH_ACTIONS.FINISH });
       } catch (error) {
         dispatch({ type: AUTH_ACTIONS.ERROR, payload: { message: error.message } });
         throw error;

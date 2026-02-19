@@ -41,6 +41,7 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
 
         RefreshCookieWriter.write(response, refreshToken, refreshMinutes, secureCookie, sameSite);
 
+        //프론트엔드로 보냄과 동시에 서버가 직접 응답 바디를 쓰는 코드
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{\"accessToken\":\"" + accessToken + "\"}");

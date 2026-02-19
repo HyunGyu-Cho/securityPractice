@@ -12,6 +12,7 @@ export const initialAuthState = {
 export const AUTH_ACTIONS = {
   INIT: "auth/init",
   START: "auth/start",
+  FINISH: "auth/finish",
   LOGIN_SUCCESS: "auth/loginSuccess",
   ERROR: "auth/error",
   LOGOUT: "auth/logout",
@@ -45,6 +46,13 @@ export function authReducer(state, action) {
       return {
         ...state,
         loading: true,
+        error: "",
+      };
+    case AUTH_ACTIONS.FINISH:
+      return {
+        ...state,
+        loading: false,
+        initialized: true,
         error: "",
       };
     case AUTH_ACTIONS.LOGIN_SUCCESS:
