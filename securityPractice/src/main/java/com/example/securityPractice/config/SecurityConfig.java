@@ -38,15 +38,11 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS))
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(form -> form
                         .loginProcessingUrl("/api/auth/login")
-                        .successHandler(
-                                new APILoginSuccessHandler(
-                                        jwtUtil, refreshTokenService))
-                        .failureHandler(
-                                new APILoginFailureHandler())
+                        .successHandler(new APILoginSuccessHandler(jwtUtil, refreshTokenService))
+                        .failureHandler(new APILoginFailureHandler())
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()

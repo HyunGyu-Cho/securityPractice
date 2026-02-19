@@ -43,23 +43,19 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
                 String email = claims.get("email", String.class);
                 String password = claims.get("password", String.class);
-                List<String> roles =
-                        (List<String>) claims.get("roleNames");
+                List<String> roles = (List<String>) claims.get("roleNames");
 
-                MemberDTO dto =
-                        new MemberDTO(email, password, "", false, roles);
+                MemberDTO dto = new MemberDTO(email, password, "", false, roles);
 
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(
+                //UsernamePasswordAuthenticationToken 은 Authentication 객체의 구현체이다.
+                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                                 dto, null, dto.getAuthorities());
 
-                SecurityContextHolder.getContext()
-                        .setAuthentication(auth);
+                SecurityContextHolder.getContext().setAuthentication(auth);
 
             } catch (Exception e) {
                 response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                response.getWriter()
-                        .write("{\"error\":\"INVALID_TOKEN\"}");
+                response.getWriter().write("{\"error\":\"INVALID_TOKEN\"}");
                 return;
             }
         }
