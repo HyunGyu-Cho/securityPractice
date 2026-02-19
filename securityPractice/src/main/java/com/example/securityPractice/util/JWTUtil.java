@@ -2,17 +2,23 @@ package com.example.securityPractice.util;
 
 import com.example.securityPractice.exception.JWT.JWTAuthenticationException;
 import com.example.securityPractice.exception.JWT.JwtErrorCode;
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.SignatureException;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.time.Instant;
-import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.Map;
@@ -43,6 +49,22 @@ public class JWTUtil {
         return generateToken(claims, refreshExpiration, "refresh", true);
     }
 
+    public long getRefreshExpirationMinutes() {
+        return refreshExpiration;
+    }
+
+    public Claims validateAccessToken(String token) {
+        Claims claims = validateToken(token);
+        validateTokenType(claims, "access");
+        return claims;
+    }
+
+    public Claims validateRefreshToken(String token) {
+        Claims claims = validateToken(token);
+        validateTokenType(claims, "refresh");
+        return claims;
+    }
+
     private String generateToken(Map<String, Object> claims, long minutes,
                                  String type, boolean includeJti) {
 
@@ -61,6 +83,16 @@ public class JWTUtil {
         return builder.compact();
     }
 
+    private void validateTokenType(Claims claims, String expectedType) {
+        String actualType = claims.get("tokenType", String.class);
+        if (!expectedType.equals(actualType)) {
+            throw new JWTAuthenticationException(
+                    JwtErrorCode.TOKEN_INVALID,
+                    "Unexpected token type",
+                    null
+            );
+        }
+    }
 
     public Claims validateToken(String token) {
         if (token == null || token.isBlank()) {
@@ -82,7 +114,6 @@ public class JWTUtil {
             throw new JWTAuthenticationException(JwtErrorCode.TOKEN_EXPIRED, "Token expired", e);
 
         } catch (SecurityException | SignatureException e) {
-            // 서명 불일치
             throw new JWTAuthenticationException(JwtErrorCode.TOKEN_INVALID_SIGNATURE, "Invalid signature", e);
 
         } catch (MalformedJwtException e) {
@@ -92,13 +123,10 @@ public class JWTUtil {
             throw new JWTAuthenticationException(JwtErrorCode.TOKEN_UNSUPPORTED, "Unsupported token", e);
 
         } catch (IllegalArgumentException e) {
-            // 토큰 문자열이 이상한 경우(예: null/empty/공백 외에도 파싱 불가)
             throw new JWTAuthenticationException(JwtErrorCode.TOKEN_INVALID, "Invalid token", e);
 
         } catch (JwtException e) {
-            // 그 외 JJWT 예외는 일괄 INVALID
             throw new JWTAuthenticationException(JwtErrorCode.TOKEN_INVALID, "Invalid token", e);
         }
     }
 }
-

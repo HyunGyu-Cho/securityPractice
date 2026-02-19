@@ -1,19 +1,20 @@
 package com.example.securityPractice.controller;
 
+import com.example.securityPractice.exception.JWT.JWTAuthenticationException;
 import com.example.securityPractice.service.RefreshTokenService;
 import com.example.securityPractice.util.JWTUtil;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RequiredArgsConstructor
@@ -24,10 +25,9 @@ public class APIRefreshController {
     private final JWTUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
 
-    /**
-     * Refresh Token 쿠키를 검증하고, Access Token을 재발급한다.
-     * - Refresh가 "촉박"하면 Refresh도 회전(재발급)해서 쿠키로 다시 내려준다.
-     */
+    @Value("${app.cookie.secure:false}")
+    private boolean secureCookie;
+
     @PostMapping("/refresh")
     public Map<String, Object> refresh(
             @CookieValue(name = "refreshToken", required = false) String refreshToken,
@@ -40,31 +40,29 @@ public class APIRefreshController {
         }
 
         try {
-            Claims claims = jwtUtil.validateToken(refreshToken);
+            Claims claims = jwtUtil.validateRefreshToken(refreshToken);
 
             String email = claims.get("email", String.class);
             String jti = claims.getId();
 
-            // 서버 저장소(jti)와 대조해서 "회전/폐기"된 refresh인지 확인
             if (!refreshTokenService.validate(email, jti)) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 clearRefreshCookie(response);
                 return Map.of("error", "INVALID_REFRESH");
             }
 
-            // Access Token 재발급
-            Map<String, Object> claimMap = new HashMap<>(claims);
+            Map<String, Object> claimMap = buildBaseClaims(claims);
             String newAccess = jwtUtil.generateAccessToken(claimMap);
 
-            // Refresh Token 회전(촉박하면 재발급)
             boolean rotated = false;
             if (shouldRotate(claims)) {
                 String newRefresh = jwtUtil.generateRefreshToken(claimMap);
-                Claims newRefreshClaims = jwtUtil.validateToken(newRefresh);
+                Claims newRefreshClaims = jwtUtil.validateRefreshToken(newRefresh);
                 String newJti = newRefreshClaims.getId();
 
-                refreshTokenService.rotate(email, newJti, 60L);
-                setRefreshCookie(response, newRefresh);
+                long refreshMinutes = jwtUtil.getRefreshExpirationMinutes();
+                refreshTokenService.rotate(email, newJti, refreshMinutes);
+                setRefreshCookie(response, newRefresh, refreshMinutes);
                 rotated = true;
             }
 
@@ -73,24 +71,16 @@ public class APIRefreshController {
                     "refreshRotated", rotated
             );
 
-        } catch (ExpiredJwtException e) {
+        } catch (JWTAuthenticationException e) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             clearRefreshCookie(response);
-            return Map.of("error", "REFRESH_EXPIRED");
-        } catch (JwtException | IllegalArgumentException e) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            clearRefreshCookie(response);
+            if ("TOKEN_EXPIRED".equals(e.getCode().name())) {
+                return Map.of("error", "REFRESH_EXPIRED");
+            }
             return Map.of("error", "REFRESH_INVALID");
         }
     }
 
-    /**
-     * 로그아웃
-     * - 서버 저장소의 refresh(jti) 폐기
-     * - refresh 쿠키 제거
-     *
-     * 로그아웃은 멱등(Idempotent)하게 동작: 토큰이 깨졌거나 만료여도 200 OK
-     */
     @PostMapping("/logout")
     public Map<String, Object> logout(
             @CookieValue(name = "refreshToken", required = false) String refreshToken,
@@ -103,40 +93,43 @@ public class APIRefreshController {
         }
 
         try {
-            Claims claims = jwtUtil.validateToken(refreshToken);
+            Claims claims = jwtUtil.validateRefreshToken(refreshToken);
             String email = claims.get("email", String.class);
             refreshTokenService.delete(email);
         } catch (Exception ignored) {
-            // intentionally ignore
+            // no-op
         }
 
         return Map.of("ok", true);
     }
 
-    /**
-     * refreshToken 쿠키(Path=/api/auth)에 맞춰 삭제
-     */
+    private Map<String, Object> buildBaseClaims(Claims claims) {
+        Map<String, Object> base = new HashMap<>();
+        base.put("email", claims.get("email", String.class));
+        base.put("nickname", claims.get("nickname", String.class));
+        base.put("social", claims.get("social", Boolean.class));
+        base.put("roleNames", claims.get("roleNames", List.class));
+        return base;
+    }
+
     private void clearRefreshCookie(HttpServletResponse response) {
         Cookie cookie = new Cookie("refreshToken", "");
         cookie.setHttpOnly(true);
+        cookie.setSecure(secureCookie);
         cookie.setPath("/api/auth");
         cookie.setMaxAge(0);
         response.addCookie(cookie);
     }
 
-    private void setRefreshCookie(HttpServletResponse response, String refreshToken) {
+    private void setRefreshCookie(HttpServletResponse response, String refreshToken, long refreshMinutes) {
         Cookie cookie = new Cookie("refreshToken", refreshToken);
         cookie.setHttpOnly(true);
+        cookie.setSecure(secureCookie);
         cookie.setPath("/api/auth");
-        cookie.setMaxAge(60 * 60); // 1 hour (APILoginSuccessHandler와 동일)
+        cookie.setMaxAge((int) (refreshMinutes * 60));
         response.addCookie(cookie);
     }
 
-    /**
-     * "촉박하면 회전" 정책
-     * - 남은 시간이 전체 수명의 20% 이하이면 회전
-     *   (예: 60분짜리면 12분 이하 남았을 때)
-     */
     private boolean shouldRotate(Claims claims) {
         if (claims.getIssuedAt() == null || claims.getExpiration() == null) {
             return false;

@@ -1,24 +1,35 @@
-import logo from './logo.svg';
-import './App.css';
+import "./App.css";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import { useAuthStore } from "./store";
 
 function App() {
+  const { state, actions } = useAuthStore();
+
+  if (!state.initialized) {
+    return <main className="page-wrap"><p>Initializing auth...</p></main>;
+  }
+
+  if (!state.isAuthenticated) {
+    return (
+      <LoginPage
+        loading={state.loading}
+        error={state.error}
+        onLogin={actions.login}
+        onSignup={actions.signup}
+      />
+    );
+  }
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <HomePage
+      user={state.user}
+      token={state.accessToken}
+      loading={state.loading}
+      error={state.error}
+      onRefresh={actions.refresh}
+      onLogout={actions.logout}
+    />
   );
 }
 

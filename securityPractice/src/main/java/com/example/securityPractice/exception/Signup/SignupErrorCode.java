@@ -4,9 +4,9 @@ import org.springframework.http.HttpStatus;
 
 public enum SignupErrorCode {
 
-    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
-    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "잘못된 요청입니다."),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "회원가입 중 서버 오류가 발생했습니다.");
+    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Email is already registered."),
+    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "Invalid signup request."),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Server error while processing signup.");
 
     private final HttpStatus status;
     private final String message;

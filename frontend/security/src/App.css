@@ -1,38 +1,87 @@
-.App {
-  text-align: center;
+* {
+  box-sizing: border-box;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+body {
+  margin: 0;
+  background: linear-gradient(120deg, #eef2ff 0%, #f5f8ff 45%, #ffffff 100%);
+  color: #172039;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
+.page-wrap {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 12px;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+  align-items: center;
+  padding: 24px;
 }
 
-.App-link {
-  color: #61dafb;
+.auth-card {
+  width: min(560px, 100%);
+  background: #ffffff;
+  border: 1px solid #dbe3f0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 10px 22px rgba(22, 34, 66, 0.08);
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.auth-tabs button,
+.auth-form button,
+.row-buttons button {
+  border: 1px solid #b7c5e0;
+  background: #f3f7ff;
+  color: #13254f;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.auth-tabs button.active {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #1d4ed8;
+}
+
+.auth-form {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-form input,
+textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #c7d2e6;
+  border-radius: 8px;
+}
+
+.row-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.auth-error {
+  margin-top: 12px;
+  color: #b42318;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    padding: 16px;
   }
-  to {
-    transform: rotate(360deg);
+
+  .row-buttons {
+    flex-direction: column;
   }
 }

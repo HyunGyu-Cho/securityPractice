@@ -1,6 +1,5 @@
 package com.example.securityPractice.dto;
 
-import com.example.securityPractice.entity.role.Role;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -18,8 +17,6 @@ public class MemberDTO extends User {
 
     private String email;
 
-    private String pw;
-
     private String nickname;
 
     private boolean social;
@@ -31,7 +28,6 @@ public class MemberDTO extends User {
                 roleNames.stream().map(str->new SimpleGrantedAuthority("ROLE_"+str)).collect(Collectors.toList()));
 
         this.email = email;
-        this.pw = password;
         this.nickname = nickname;
         this.social = social;
         this.roleNames = roleNames;
@@ -39,8 +35,7 @@ public class MemberDTO extends User {
 
     public Map<String, Object> getClaims() {
         Map<String, Object> dataMap = new HashMap<>();
-        dataMap.put("email",email);
-        dataMap.put("password", pw);
+        dataMap.put("email", email);
         dataMap.put("nickname", nickname);
         dataMap.put("social", social);
         dataMap.put("roleNames", roleNames);

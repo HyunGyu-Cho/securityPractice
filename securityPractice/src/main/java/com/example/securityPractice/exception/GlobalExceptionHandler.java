@@ -5,17 +5,19 @@ import com.example.securityPractice.exception.Signup.SignupException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 @Log4j2
 public class GlobalExceptionHandler {
 
-    // 회원가입 비즈니스 예외 처리
     @ExceptionHandler(SignupException.class)
     public ResponseEntity<?> handleSignupException(SignupException e) {
 
@@ -31,7 +33,24 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // DB 제약조건 위반 (중복 등)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidation(MethodArgumentNotValidException e) {
+        String detail = e.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(FieldError::getDefaultMessage)
+                .collect(Collectors.joining(", "));
+
+        return ResponseEntity
+                .status(SignupErrorCode.INVALID_REQUEST.getStatus())
+                .body(Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", SignupErrorCode.INVALID_REQUEST.getStatus().value(),
+                        "error", SignupErrorCode.INVALID_REQUEST.name(),
+                        "message", detail.isBlank() ? SignupErrorCode.INVALID_REQUEST.getMessage() : detail
+                ));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<?> handleDataIntegrity(DataIntegrityViolationException e) {
 
@@ -45,7 +64,6 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // 기타 예외
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleException(Exception e) {
 

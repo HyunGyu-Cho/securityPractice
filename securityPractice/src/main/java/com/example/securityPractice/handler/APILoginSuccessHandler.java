@@ -8,14 +8,10 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.log4j.Log4j2;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.rmi.ServerException;
 import java.util.Map;
 
 @RequiredArgsConstructor
@@ -23,6 +19,7 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final JWTUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+    private final boolean secureCookie;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -35,20 +32,21 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
         String accessToken = jwtUtil.generateAccessToken(claims);
         String refreshToken = jwtUtil.generateRefreshToken(claims);
 
-        Claims refreshClaims = jwtUtil.validateToken(refreshToken);
+        Claims refreshClaims = jwtUtil.validateRefreshToken(refreshToken);
         String jti = refreshClaims.getId();
 
-        refreshTokenService.store(memberDTO.getEmail(), jti, 60L);
+        long refreshMinutes = jwtUtil.getRefreshExpirationMinutes();
+        refreshTokenService.store(memberDTO.getEmail(), jti, refreshMinutes);
 
         Cookie cookie = new Cookie("refreshToken", refreshToken);
         cookie.setHttpOnly(true);
+        cookie.setSecure(secureCookie);
         cookie.setPath("/api/auth");
-        cookie.setMaxAge(60 * 60); // 1 hour
+        cookie.setMaxAge((int) (refreshMinutes * 60));
         response.addCookie(cookie);
 
         response.setContentType("application/json");
-        response.getWriter().write(
-                "{\"accessToken\":\"" + accessToken + "\"}"
-        );
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"accessToken\":\"" + accessToken + "\"}");
     }
 }
