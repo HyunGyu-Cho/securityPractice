@@ -1,4 +1,4 @@
-package com.example.securityPractice.util;
+package com.example.securityPractice.exception.JWT;
 
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;

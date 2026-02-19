@@ -1,4 +1,4 @@
-package com.example.securityPractice.util;
+package com.example.securityPractice.exception.JWT;
 
 import org.springframework.http.HttpStatus;
 
