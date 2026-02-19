@@ -3,8 +3,8 @@ package com.example.securityPractice.handler;
 import com.example.securityPractice.dto.MemberDTO;
 import com.example.securityPractice.service.RefreshTokenService;
 import com.example.securityPractice.util.JWTUtil;
+import com.example.securityPractice.util.RefreshCookieWriter;
 import io.jsonwebtoken.Claims;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +20,7 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
     private final JWTUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
     private final boolean secureCookie;
+    private final String sameSite;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -38,12 +39,7 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
         long refreshMinutes = jwtUtil.getRefreshExpirationMinutes();
         refreshTokenService.store(memberDTO.getEmail(), jti, refreshMinutes);
 
-        Cookie cookie = new Cookie("refreshToken", refreshToken);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(secureCookie);
-        cookie.setPath("/api/auth");
-        cookie.setMaxAge((int) (refreshMinutes * 60));
-        response.addCookie(cookie);
+        RefreshCookieWriter.write(response, refreshToken, refreshMinutes, secureCookie, sameSite);
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");

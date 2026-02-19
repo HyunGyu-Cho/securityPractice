@@ -3,8 +3,8 @@ package com.example.securityPractice.controller;
 import com.example.securityPractice.exception.JWT.JWTAuthenticationException;
 import com.example.securityPractice.service.RefreshTokenService;
 import com.example.securityPractice.util.JWTUtil;
+import com.example.securityPractice.util.RefreshCookieWriter;
 import io.jsonwebtoken.Claims;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,8 +25,11 @@ public class APIRefreshController {
     private final JWTUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
 
-    @Value("${app.cookie.secure:false}")
+    @Value("${app.cookie.secure:true}")
     private boolean secureCookie;
+
+    @Value("${app.cookie.same-site:Strict}")
+    private String sameSite;
 
     @PostMapping("/refresh")
     public Map<String, Object> refresh(
@@ -113,21 +116,11 @@ public class APIRefreshController {
     }
 
     private void clearRefreshCookie(HttpServletResponse response) {
-        Cookie cookie = new Cookie("refreshToken", "");
-        cookie.setHttpOnly(true);
-        cookie.setSecure(secureCookie);
-        cookie.setPath("/api/auth");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
+        RefreshCookieWriter.clear(response, secureCookie, sameSite);
     }
 
     private void setRefreshCookie(HttpServletResponse response, String refreshToken, long refreshMinutes) {
-        Cookie cookie = new Cookie("refreshToken", refreshToken);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(secureCookie);
-        cookie.setPath("/api/auth");
-        cookie.setMaxAge((int) (refreshMinutes * 60));
-        response.addCookie(cookie);
+        RefreshCookieWriter.write(response, refreshToken, refreshMinutes, secureCookie, sameSite);
     }
 
     private boolean shouldRotate(Claims claims) {

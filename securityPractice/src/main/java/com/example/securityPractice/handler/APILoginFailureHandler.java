@@ -1,6 +1,5 @@
 package com.example.securityPractice.handler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -9,7 +8,6 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
 import java.io.IOException;
-import java.util.Map;
 
 @Log4j2
 public class APILoginFailureHandler implements AuthenticationFailureHandler {
@@ -23,8 +21,6 @@ public class APILoginFailureHandler implements AuthenticationFailureHandler {
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json; charset=UTF-8");
-
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.writeValue(response.getWriter(), Map.of("error", "LOGIN_ERROR"));
+        response.getWriter().write("{\"error\":\"LOGIN_ERROR\"}");
     }
 }

@@ -2,6 +2,8 @@ package com.example.securityPractice.entity;
 
 import com.example.securityPractice.entity.role.Role;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -13,7 +15,7 @@ import java.util.List;
 
 @Builder
 @Entity
-@ToString
+@ToString(exclude = "password")
 @Getter
 @Log4j2
 @AllArgsConstructor
@@ -29,6 +31,7 @@ public class Member {
     private boolean social;
 
     @ElementCollection(fetch = FetchType.LAZY)
+    @Enumerated(EnumType.STRING)
     @Builder.Default
     private List<Role> roleList = new ArrayList<>();
 

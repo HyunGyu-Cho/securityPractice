@@ -1,12 +1,14 @@
 package com.example.securityPractice.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.context.annotation.Profile;
 
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
+@Profile("inmemory-token")
 public class InMemoryTokenService implements RefreshTokenService {
 
     private static class RefreshInfo {
