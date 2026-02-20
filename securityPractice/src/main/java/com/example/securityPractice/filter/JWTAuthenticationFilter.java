@@ -1,7 +1,9 @@
 package com.example.securityPractice.filter;
 
+import com.example.securityPractice.common.dto.ApiResponse;
+import com.example.securityPractice.common.error.BusinessException;
+import com.example.securityPractice.common.error.ErrorCode;
 import com.example.securityPractice.dto.MemberDTO;
-import com.example.securityPractice.exception.JWT.JWTAuthenticationException;
 import com.example.securityPractice.util.JWTUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -48,8 +50,9 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
                 SecurityContextHolder.getContext().setAuthentication(auth);
 
-            } catch (JWTAuthenticationException e) {
-                writeJwtError(response, e.getCode().name(), e.getCode().getStatus().value());
+            } catch (BusinessException e) {
+                ErrorCode code = e.getErrorCode();
+                writeJwtError(response, code.getCode(), code.getStatus().value());
                 return;
 
             } catch (Exception e) {
@@ -62,9 +65,13 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void writeJwtError(HttpServletResponse response, String code, int status) throws IOException {
+        ApiResponse<Void> body = ApiResponse.error(code, "Token authentication failed.");
         response.setStatus(status);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write("{\"error\":\"" + code + "\"}");
+        response.getWriter().write(String.format(
+                "{\"success\":false,\"code\":\"%s\",\"message\":\"%s\"}",
+                body.code(), body.message()
+        ));
     }
 }

@@ -1,6 +1,7 @@
 package com.example.securityPractice.controller;
 
-import com.example.securityPractice.exception.JWT.JWTAuthenticationException;
+import com.example.securityPractice.common.dto.ApiResponse;
+import com.example.securityPractice.common.error.BusinessException;
 import com.example.securityPractice.service.RefreshTokenService;
 import com.example.securityPractice.util.JWTUtil;
 import com.example.securityPractice.util.RefreshCookieWriter;
@@ -8,6 +9,8 @@ import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,14 +35,14 @@ public class APIRefreshController {
     private String sameSite;
 
     @PostMapping("/refresh")
-    public Map<String, Object> refresh(
+    public ResponseEntity<?> refresh(
             @CookieValue(name = "refreshToken", required = false) String refreshToken,
             HttpServletResponse response
     ) {
 
         if (refreshToken == null || refreshToken.isBlank()) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            return Map.of("error", "REFRESH_TOKEN_MISSING");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("REFRESH_TOKEN_MISSING", "Refresh token is missing."));
         }
 
         try {
@@ -49,9 +52,9 @@ public class APIRefreshController {
             String jti = claims.getId();
 
             if (!refreshTokenService.validate(email, jti)) {
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 clearRefreshCookie(response);
-                return Map.of("error", "INVALID_REFRESH");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("INVALID_REFRESH", "Refresh token is invalid."));
             }
 
             Map<String, Object> claimMap = buildBaseClaims(claims);
@@ -69,18 +72,16 @@ public class APIRefreshController {
                 rotated = true;
             }
 
-            return Map.of(
-                    "accessToken", newAccess,
-                    "refreshRotated", rotated
-            );
+            return ResponseEntity.ok(Map.of("accessToken", newAccess, "refreshRotated", rotated));
 
-        } catch (JWTAuthenticationException e) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        } catch (BusinessException e) {
             clearRefreshCookie(response);
-            if ("TOKEN_EXPIRED".equals(e.getCode().name())) {
-                return Map.of("error", "REFRESH_EXPIRED");
+            if ("TOKEN_EXPIRED".equals(e.getErrorCode().getCode())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("REFRESH_EXPIRED", "Refresh token is expired."));
             }
-            return Map.of("error", "REFRESH_INVALID");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("REFRESH_INVALID", "Refresh token is invalid."));
         }
     }
 

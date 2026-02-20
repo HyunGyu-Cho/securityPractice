@@ -1,5 +1,6 @@
 package com.example.securityPractice.handler;
 
+import com.example.securityPractice.common.dto.ApiResponse;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,8 +20,12 @@ public class APILoginFailureHandler implements AuthenticationFailureHandler {
 
         log.info("login failed", exception);
 
+        ApiResponse<Void> body = ApiResponse.error("LOGIN_ERROR", "Login failed.");
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json; charset=UTF-8");
-        response.getWriter().write("{\"error\":\"LOGIN_ERROR\"}");
+        response.getWriter().write(String.format(
+                "{\"success\":false,\"code\":\"%s\",\"message\":\"%s\"}",
+                body.code(), body.message()
+        ));
     }
 }

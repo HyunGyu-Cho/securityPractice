@@ -27,7 +27,6 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
                                         Authentication authentication) throws IOException {
 
         MemberDTO memberDTO = (MemberDTO) authentication.getPrincipal();
-
         Map<String, Object> claims = memberDTO.getClaims();
 
         String accessToken = jwtUtil.generateAccessToken(claims);
@@ -38,12 +37,15 @@ public class APILoginSuccessHandler implements AuthenticationSuccessHandler {
 
         long refreshMinutes = jwtUtil.getRefreshExpirationMinutes();
         refreshTokenService.store(memberDTO.getEmail(), jti, refreshMinutes);
-
         RefreshCookieWriter.write(response, refreshToken, refreshMinutes, secureCookie, sameSite);
 
-        //프론트엔드로 보냄과 동시에 서버가 직접 응답 바디를 쓰는 코드
+        long accessMinutes = jwtUtil.getAccessExpirationMinutes();
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"accessToken\":\"" + accessToken + "\"}");
+        response.getWriter().write(
+                "{\"accessToken\":\"" + accessToken + "\"," +
+                        "\"tokenType\":\"Bearer\"," +
+                        "\"expiresInMinutes\":" + accessMinutes + "}"
+        );
     }
 }

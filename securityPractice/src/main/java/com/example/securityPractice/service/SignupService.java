@@ -1,10 +1,10 @@
 package com.example.securityPractice.service;
 
+import com.example.securityPractice.common.error.BusinessException;
+import com.example.securityPractice.common.error.ErrorCode;
 import com.example.securityPractice.dto.SignupRequestDTO;
 import com.example.securityPractice.entity.Member;
 import com.example.securityPractice.entity.role.Role;
-import com.example.securityPractice.exception.Signup.SignupErrorCode;
-import com.example.securityPractice.exception.Signup.SignupException;
 import com.example.securityPractice.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -26,7 +26,7 @@ public class SignupService {
         String email = dto.getEmail().trim().toLowerCase();
 
         if (memberRepository.existsById(email)) {
-            throw new SignupException(SignupErrorCode.EMAIL_ALREADY_EXISTS);
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
         String encodedPassword = passwordEncoder.encode(dto.getPassword());
@@ -42,7 +42,7 @@ public class SignupService {
         try {
             memberRepository.save(member);
         } catch (DataIntegrityViolationException e) {
-            throw new SignupException(SignupErrorCode.EMAIL_ALREADY_EXISTS, e);
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
     }
 }

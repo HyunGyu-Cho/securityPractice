@@ -1,7 +1,7 @@
 package com.example.securityPractice.util;
 
-import com.example.securityPractice.exception.JWT.JWTAuthenticationException;
-import com.example.securityPractice.exception.JWT.JwtErrorCode;
+import com.example.securityPractice.common.error.BusinessException;
+import com.example.securityPractice.common.error.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
@@ -9,7 +9,6 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.SignatureException;
 import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +52,10 @@ public class JWTUtil {
         return refreshExpiration;
     }
 
+    public long getAccessExpirationMinutes() {
+        return accessExpiration;
+    }
+
     public Claims validateAccessToken(String token) {
         Claims claims = validateToken(token);
         validateTokenType(claims, "access");
@@ -86,21 +89,13 @@ public class JWTUtil {
     private void validateTokenType(Claims claims, String expectedType) {
         String actualType = claims.get("tokenType", String.class);
         if (!expectedType.equals(actualType)) {
-            throw new JWTAuthenticationException(
-                    JwtErrorCode.TOKEN_INVALID,
-                    "Unexpected token type",
-                    null
-            );
+            throw new BusinessException(ErrorCode.TOKEN_INVALID);
         }
     }
 
     public Claims validateToken(String token) {
         if (token == null || token.isBlank()) {
-            throw new JWTAuthenticationException(
-                    JwtErrorCode.TOKEN_MISSING,
-                    "Token is missing",
-                    null
-            );
+            throw new BusinessException(ErrorCode.TOKEN_MISSING);
         }
 
         try {
@@ -111,22 +106,22 @@ public class JWTUtil {
                     .getBody();
 
         } catch (ExpiredJwtException e) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_EXPIRED, "Token expired", e);
+            throw new BusinessException(ErrorCode.TOKEN_EXPIRED);
 
-        } catch (SecurityException | SignatureException e) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_INVALID_SIGNATURE, "Invalid signature", e);
+        } catch (SecurityException e) {
+            throw new BusinessException(ErrorCode.TOKEN_INVALID_SIGNATURE);
 
         } catch (MalformedJwtException e) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_MALFORMED, "Malformed token", e);
+            throw new BusinessException(ErrorCode.TOKEN_MALFORMED);
 
         } catch (UnsupportedJwtException e) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_UNSUPPORTED, "Unsupported token", e);
+            throw new BusinessException(ErrorCode.TOKEN_UNSUPPORTED);
 
         } catch (IllegalArgumentException e) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_INVALID, "Invalid token", e);
+            throw new BusinessException(ErrorCode.TOKEN_INVALID);
 
         } catch (JwtException e) {
-            throw new JWTAuthenticationException(JwtErrorCode.TOKEN_INVALID, "Invalid token", e);
+            throw new BusinessException(ErrorCode.TOKEN_INVALID);
         }
     }
 }
